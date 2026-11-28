@@ -619,6 +619,10 @@ If `enabled==true`, then the conda solver is allowed to
 interact with non-conda-installed python packages.
 """
 function pip_interop(enabled::Bool, env::Environment=ROOTENV)
+    # Skip the conda spawn when the requested value is already in effect: a no-op
+    # `conda config --set` needlessly rewrites the condarc and is fatal in
+    # processes that cannot spawn conda at all (e.g. Julia's test process on Windows).
+    pip_interop(env) == enabled && return
     runconda(`config --set pip_interop_enabled $enabled --file $(conda_rc(env))`, env)
 end
 
@@ -629,8 +633,19 @@ Gets the `pip_interop_enabled` value from the conda config for
 the conda environment `env` (defaulting to `ROOTENV`)
 """
 function pip_interop(env::Environment=ROOTENV)
-    dict = parseconda(`config --get pip_interop_enabled --file $(conda_rc(env))`, env)["get"]
-    get(dict, "pip_interop_enabled", false)
+    # Read the value straight from the condarc file instead of asking conda for it:
+    # a `conda config --get` spawns conda on every call, which needlessly slows down
+    # mere state queries and fails outright in processes that cannot spawn conda
+    # at all (e.g. Julia's test process on Windows).
+    file = conda_rc(env)
+    isfile(file) || return false
+    for line in eachline(file)
+        m = match(r"^\s*(pip_interop_enabled|prefix_data_interoperability)\s*:\s*(\S+)", line)
+        m === nothing && continue
+        lowercase(m.captures[2]) in
+            ("true", "yes", "on", "1") && return true
+    end
+    return false
 end
 
 function check_pip_interop(env::Environment=ROOTENV)
