@@ -129,15 +129,14 @@ Conda.clean(; debug=true)
     end
 end
 
-# TODO: Re-enable the broken tests when https://github.com/JuliaPy/Conda.jl/issues/265 is fixed.
 @testset "Conda.pip_interop" begin
     Conda.pip_interop(false, env)
     @test_throws Exception Conda.check_pip_interop(env)
     @test !Conda.pip_interop(env)
 
     Conda.pip_interop(true, env)
-    @test_broken Conda.pip_interop(env)
-    @test_broken Conda.check_pip_interop(env)
+    @test Conda.pip_interop(env)
+    @test Conda.check_pip_interop(env)
 end
 
 # TODO: Re-enable these when https://github.com/JuliaPy/Conda.jl/issues/265 is fixed
