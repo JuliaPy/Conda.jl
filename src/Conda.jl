@@ -630,7 +630,7 @@ the conda environment `env` (defaulting to `ROOTENV`)
 """
 function pip_interop(env::Environment=ROOTENV)
     dict = parseconda(`config --get pip_interop_enabled --file $(conda_rc(env))`, env)["get"]
-    get(dict, "pip_interop_enabled", false)
+    get(dict, "pip_interop_enabled", false) || get(dict, "prefix_data_interoperability", false)
 end
 
 function check_pip_interop(env::Environment=ROOTENV)
