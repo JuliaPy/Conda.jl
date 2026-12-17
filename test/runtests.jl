@@ -137,6 +137,12 @@ end
     Conda.pip_interop(true, env)
     @test Conda.pip_interop(env)
     @test Conda.check_pip_interop(env)
+
+    # Already enabled: setting the same value again must not rewrite the condarc
+    # (i.e. the setter must not spawn conda for a no-op).
+    state = mtime(Conda.conda_rc(env))
+    Conda.pip_interop(true, env)
+    @test mtime(Conda.conda_rc(env)) == state
 end
 
 # TODO: Re-enable these when https://github.com/JuliaPy/Conda.jl/issues/265 is fixed
